@@ -1,4 +1,4 @@
-GOBIKEY
+## GOBIKEY
 (NOT a Yubikey)
 
 This is for week 5 of Hackclub Half Life, and its a fairly simple (?) key thingy. It consists of USB A connection, a nRF52840 QIAA chip, two buttons, two lights, and some GPIO pins for testing purposes. It is not only for passwords and 2FA (although that was the original purpose), and should double as a devboard kinda thing if i did it right. 
@@ -87,7 +87,111 @@ Render
 Despite it being a simple board (for some ig), it took a lot of mental brainpower for me to complete this, and im not sure if it even works properly (try at own risk lol). It was inspired in part by this (https://docs.nordicsemi.com/r/bundle/ug_nrf52840_dongle/page/ug/nrf52840_dongle/kit_hw_content.html), and yubikeys in general.
 
 
-To install the firmware, for now just look at this (https://docs.zephyrproject.org/latest/services/authentication/fido2/index.html), im not done with the firmware yet.
+## Firmware setup instructions
+
+First, make sure that you have Python and its dependencies installed on your computer.
+Make a python enviornment in a folder youve created made specifically for Zephyr projects.
+Install west and initialize it - update it too.
+Install the zephyr python dependencies (west zephyr-export
+and then install zephyr/scripts/requirements.txt)
+Next, install the zephyr SDK. You can find the instructions for your computer at https://docs.zephyrproject.org/latest/develop/toolchains/zephyr_sdk.html.
+Now go into your zephyr projects folder and run west build -p always \
+    -b nrf52840dk/nrf52840 \
+    zephyr/samples/hello_world
+Thisll make a basic zephyr project to make sure its working. You should have a .bin, .hex, and .elf file.
+
+Make a new folder for this specific project, and make a board.yml file in it. Fill it in with
+board:
+  name: my_security_dongle
+  full_name: My Custom Security Dongle
+  vendor: others
+  socs:
+    - name: nrf52840
+Next, make a Kconfig file (nano Kconfig.my_security_dongle) and check which SOC versions Zephyr supports (grep -R "SOC_NRF52840_Q" \
+    ~/zephyrproject/zephyr/soc/nordic)
+In the same folder, make a dts file. (nano my_security_dongle_nrf52840.dts)
+The basics for this file will be:
+/dts-v1/;
+
+#include <nordic/nrf52840_qfaa.dtsi>
+
+/ {
+    model = "My Custom Security Dongle";
+    compatible = "others,my-security-dongle";
+
+    chosen {
+        zephyr,sram = &sram0;
+        zephyr,flash = &flash0;
+    };
+};
+at least for now.
+Now set the default configs for the board. (nano my_security_dongle_nrf52840_defconfig). For now, put CONFIG_GPIO=y
+CONFIG_SERIAL=y
+CONFIG_UART_CONSOLE=y
+CONFIG_CONSOLE=y
+in it.
+Now, make a test application by running
+cd ~/zephyrproject/my-security-key
+
+mkdir -p src
+nano CMakeLists.txt
+
+and put
+
+cmake_minimum_required(VERSION 3.20.0)
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+project(my_security_key)
+target_sources(app PRIVATE src/main.c)
+
+in it.
+Now make a config file (nano prj.conf) and change the Kconfig file to
+CONFIG_GPIO=y
+CONFIG_PRINTK=y
+CONFIG_SERIAL=y
+CONFIG_CONSOLE=y
+CONFIG_UART_CONSOLE=y
+
+Make a new src folder above your boards and put a main.c file in it.
+
+#include <zephyr/kernel.h>
+#include <zephyr/sys/printk.h>
+
+int main(void)
+{
+    printk("Custom nRF52840 Security Dongle\n");
+    printk("Zephyr is running!\n");
+
+    while (1) {
+        printk("System alive\n");
+        k_sleep(K_SECONDS(5));
+    }
+
+    return 0;
+}
+
+The above is what main.c will be for now.
+Now build it. Run
+source ~/zephyrproject/.venv/bin/activate
+
+cd ~/zephyrproject
+
+west build -p always \
+    -b my_security_dongle/nrf52840 \
+    ~/zephyrproject/my-security-key \
+    -- -DBOARD_ROOT=$HOME/zephyrproject/my-security-key
+
+and it should come out as a hex, elf, bin, and dts file.
+Up next, we gotta configure MCUboot with zephyr. Since I wont explain it as well as the official instructions, use the https://docs.mcuboot.com/readme-zephyr.html zephyr docs to learn how.
+Now build it!
+(west build -p always \
+    -b my_security_dongle/nrf52840 \
+    --sysbuild \
+    ~/zephyrproject/my-security-key)
+
+Connect board to a swd programmer (like a raspberry pi) via the SWDIO and SWDCLK pins, GND to GND and the 3.3v ref on SWD programmer to the VTref on your board.
+Identify it on your programmer and run "west flash" after connecting your progammer to computer. This command may change depending on what exact system your using.
+
+Now were all set to put our actual code in main.c!
 
 
 
