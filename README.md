@@ -193,6 +193,7 @@ Identify it on your programmer and run "west flash" after connecting your progam
 
 Now were all set to put our actual code in main.c!
 
+(The main and prj files will be edited during build weeks!)
 
 
 ## Bill of Materials (BOM)
