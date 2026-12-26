@@ -193,8 +193,11 @@ Identify it on your programmer and run "west flash" after connecting your progam
 
 Now were all set to put our actual code in main.c!
 
-(The main and prj files will be edited during build weeks!)
+## IMPORTANT
 
+The rules above are for uploading custom code and such into a zephyr project - for this project, we will be using the sample FIDO2 CTAP2 project that is provided with the install of Zephyr on your computer. This comes with the needed main.c, config file, and cmake file. Those files are uploaded in this repo, although you will still need to set up your zephyr enviornment for this project and its uploading to work.
+
+## As of current, all code in the firmware folder is property of Zephyr, and I claim no ownership of such.
 
 ## Bill of Materials (BOM)
 
